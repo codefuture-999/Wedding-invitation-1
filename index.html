@@ -2407,47 +2407,29 @@
       }
 
       
-      function setupCalendarDownload() {
       
+
 function setupCalendarDownload() {
   select("#addToCalendar").addEventListener("click", () => {
-    const calendarData = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//Asif and Jasmin Wedding//EN",
-      "CALSCALE:GREGORIAN",
-      "BEGIN:VEVENT",
-      "UID:asif-jasmin-wedding-20261220@invitation",
-      "DTSTAMP:20261209T083300Z",
-      "DTSTART:20261220T071500Z",
-      "DTEND:20261220T101500Z",
-      "SUMMARY:Asif & Jasmin Wedding",
-      `LOCATION:${INVITATION.wedding.address}`,
-      `DESCRIPTION:Wedding of ${INVITATION.groom.name} and ${INVITATION.bride.name}. Directions: ${INVITATION.wedding.map}`,
-      "END:VEVENT",
-      "END:VCALENDAR"
-    ].join("\r\n");
-
-    const blob = new Blob(
-      [calendarData],
-      { type: "text/calendar;charset=utf-8" }
+    const calendarURL = new URL(
+      "https://calendar.google.com/calendar/render"
     );
 
-    const objectURL = URL.createObjectURL(blob);
-    const link = document.createElement("a");
+    calendarURL.search = new URLSearchParams({
+      action: "TEMPLATE",
+      text: "Asif & Jasmin Wedding",
+      dates: "20261220T071500Z/20261220T101500Z",
+      details:
+        `Wedding of ${INVITATION.groom.name} and ${INVITATION.bride.name}. ` +
+        `Directions: ${INVITATION.wedding.map}`,
+      location: INVITATION.wedding.address,
+      ctz: "Asia/Kolkata"
+    }).toString();
 
-    link.href = objectURL;
-    link.download = "asif-jasmin-wedding.ics";
-
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-
-    setTimeout(() => {
-      URL.revokeObjectURL(objectURL);
-    }, 1500);
+    window.open(calendarURL.toString(), "_blank");
   });
 }
+
 
 
       function setupFestivityCarousel() {
