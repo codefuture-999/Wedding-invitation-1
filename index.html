@@ -2837,16 +2837,17 @@
           passive: true
         });
       }
-        document.addEventListener("visibilitychange", () => {
-          
-         const song = document.getElementById("ourSong");
-          
-        if (document.hidden) {
+              // Pause music when visitor leaves the tab
+      document.addEventListener("visibilitychange", () => {
+        const song = document.getElementById("ourSong");
+
+        if (document.hidden && song) {
           song.pause();
         }
       });
 
-            if ("scrollRestoration" in history) {
+      // Prevent browser from restoring previous scroll position
+      if ("scrollRestoration" in history) {
         history.scrollRestoration = "manual";
       }
 
@@ -2856,6 +2857,7 @@
 
       initialise();
     })();
+
   </script>
 </body>
 </html>
