@@ -656,12 +656,20 @@
       margin: 16px 0 10px;
     }
 
-    .typed-name {
-      min-height: 66px;
-      display: block;
-      font: 600 clamp(3rem, 15vw, 4.6rem) / 0.94 "Cormorant Garamond", serif;
-      text-wrap: balance;
-    }
+    
+.typed-name {
+  min-height: 66px;
+  display: block;
+  font: 600 clamp(3rem, 15vw, 4.6rem) / 0.94 "Cormorant Garamond", serif;
+  text-wrap: balance;
+  opacity: 0;
+  transition: opacity 650ms ease;
+}
+
+.typed-name.is-name-visible {
+  opacity: 1;
+}
+
 
     .parent-line {
       max-width: 330px;
@@ -2215,25 +2223,17 @@
 
       let namesTyped = false;
 
-      function typeText(element, text, speed = 54) {
-        return new Promise(resolve => {
-          let position = 0;
-          element.textContent = "";
+      
+function typeText(element, text) {
+  element.textContent = text;
 
-          function typeNextCharacter() {
-            position += 1;
-            element.textContent = text.slice(0, position);
+  requestAnimationFrame(() => {
+    element.classList.add("is-name-visible");
+  });
 
-            if (position < text.length) {
-              window.setTimeout(typeNextCharacter, speed);
-            } else {
-              resolve();
-            }
-          }
+  return Promise.resolve();
+}
 
-          typeNextCharacter();
-        });
-      }
 
       async function typeCoupleNames() {
         if (namesTyped) return;
