@@ -2406,18 +2406,28 @@
         window.setInterval(updateCountdown, 1000);
       }
 
+      
       function setupCalendarDownload() {
         select("#addToCalendar").addEventListener("click", () => {
           const calendarData = [
             "BEGIN:VCALENDAR",
             "VERSION:2.0",
             "PRODID:-//Asif and Jasmin Wedding//EN",
+            "CALSCALE:GREGORIAN",
+            "BEGIN:VEVENT",
+            "UID:asif-jasmin-haldi-20261219@invitation",
+            `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`,
+            "DTSTART:20261219T134500Z",
+            "SUMMARY:Haldi - Asif & Jasmin",
+            "LOCATION:Nakshatra Lawns and Mangal Karyalay, Penur",
+            "DESCRIPTION:Haldi celebration of Asif and Jasmin.",
+            "END:VEVENT",
             "BEGIN:VEVENT",
             "UID:asif-jasmin-wedding-20261220@invitation",
-            "DTSTAMP:20261209T083300Z",
+            `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`,
             "DTSTART:20261220T071500Z",
             "DTEND:20261220T101500Z",
-            "SUMMARY:Asif & Jasmin Wedding",
+            "SUMMARY:Asif & Jasmin Wedding Ceremony",
             `LOCATION:${INVITATION.wedding.address}`,
             `DESCRIPTION:Wedding of ${INVITATION.groom.name} and ${INVITATION.bride.name}. Directions: ${INVITATION.wedding.map}`,
             "END:VEVENT",
@@ -2425,7 +2435,7 @@
           ].join("\r\n");
 
           const blob = new Blob(
-            [calendarData],
+            [calendarData + "\r\n"],
             { type: "text/calendar;charset=utf-8" }
           );
 
@@ -2439,9 +2449,12 @@
           link.click();
           link.remove();
 
-          URL.revokeObjectURL(objectURL);
+          setTimeout(() => {
+            URL.revokeObjectURL(objectURL);
+          }, 1500);
         });
       }
+
 
       function setupFestivityCarousel() {
         const viewport = select("#festivityCarousel");
