@@ -2631,7 +2631,6 @@
       }
 
       function startPetalFall() {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         if (document.querySelector(".petal-layer")) return;
 
         const layer = document.createElement("div");
@@ -2701,7 +2700,6 @@
       }
 
       function launchConfetti(stageRect) {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
         const canvas = document.createElement("canvas");
         canvas.className = "confetti-canvas";
