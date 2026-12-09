@@ -2197,7 +2197,7 @@
           await wait(2350);
 
           intro.classList.add("is-hidden");
-          startPetalFall();
+          startPetalFall(if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;);
           revealItemsInViewport();
           typeCoupleNames();
         }
