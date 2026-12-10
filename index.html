@@ -172,18 +172,18 @@
       outline-offset: 4px;
     }
 
-    .reveal {
-      opacity: 0;
-      filter: blur(6px);
-      transform: translate3d(0, 17px, 0);
-      transition: opacity 800ms ease, filter 800ms ease, transform 800ms ease;
-    }
+    
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 17px, 0);
+  transition: opacity 800ms ease, transform 800ms ease;
+}
 
-    .reveal.is-visible {
-      opacity: 1;
-      filter: blur(0);
-      transform: translate3d(0, 0, 0);
-    }
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
 
     /* New crescent logo: shared circular frame (square image, never stretched) */
 
