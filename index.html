@@ -2294,99 +2294,226 @@ function typeText(element, text) {
           tassel.style.setProperty("--pull", `${currentPull}px`);
         }
 
-        function resetTassel() {
-          tassel.classList.remove("is-pulling");
-          setPull(0);
-        }
+      
+function setupTassel() {
+  const stage = select("#scrollStage");
+  const tassel = select("#tassel");
+  const scroll = select("#rolledScroll");
 
-        function openScroll() {
-          if (opened) return;
+  const maximumPull = 88;
+  const openingThreshold = 58;
 
-          opened = true;
-          activePointer = null;
-          tassel.classList.remove("is-pulling");
-          setPull(0);
-          scroll.classList.add("is-open");
-          stage.classList.add("is-open");
-          launchConfetti(stage.getBoundingClientRect());
-        }
+  let activePointer = null;
+  let startY = 0;
+  let currentPull = 0;
+  let moved = false;
+  let opened = false;
 
-        // Open automatically once the person scrolls halfway into the scroll
-        const autoOpen = new IntersectionObserver(entries => {
-          if (entries.some(entry => entry.isIntersecting)) {
-            openScroll();
-            autoOpen.disconnect();
-          }
-        }, { threshold: 0.5 });
+  let savedScrollY = 0;
+  let bodyStyles = {};
+  let htmlOverflow = "";
 
-        autoOpen.observe(stage);
+  function setPull(distance) {
+    currentPull = Math.max(0, Math.min(maximumPull, distance));
+    tassel.style.setProperty("--pull", `${currentPull}px`);
+  }
 
-        tassel.addEventListener("pointerdown", event => {
-          if (opened) return;
+  function resetTassel() {
+    tassel.classList.remove("is-pulling");
+    setPull(0);
+  }
 
-          event.preventDefault();
-          event.stopPropagation();
+  function scrollToStage() {
+    return new Promise(resolve => {
+      let finished = false;
+      let settleTimer;
 
-          activePointer = event.pointerId;
-          startY = event.clientY;
-          currentPull = 0;
-          moved = false;
+      function finish() {
+        if (finished) return;
+        finished = true;
 
-          tassel.classList.add("is-pulling");
-
-          try {
-            tassel.setPointerCapture(event.pointerId);
-          } catch (_) {}
-        }, { passive: false });
-
-        tassel.addEventListener("pointermove", event => {
-          if (event.pointerId !== activePointer || opened) return;
-
-          event.preventDefault();
-          event.stopPropagation();
-
-          const distance = event.clientY - startY;
-
-          if (Math.abs(distance) > 4) {
-            moved = true;
-          }
-
-          setPull(distance);
-
-          if (currentPull >= openingThreshold) {
-            openScroll();
-          }
-        }, { passive: false });
-
-        function finishPull(event) {
-          if (event.pointerId !== activePointer || opened) return;
-
-          event.preventDefault();
-          event.stopPropagation();
-          activePointer = null;
-
-          if (currentPull >= openingThreshold * 0.62) {
-            openScroll();
-          } else {
-            resetTassel();
-          }
-        }
-
-        tassel.addEventListener("pointerup", finishPull, { passive: false });
-        tassel.addEventListener("pointercancel", finishPull, { passive: false });
-
-        tassel.addEventListener("click", event => {
-          event.preventDefault();
-          event.stopPropagation();
-
-          if (moved) {
-            moved = false;
-            return;
-          }
-
-          openScroll();
-        });
+        clearTimeout(settleTimer);
+        window.removeEventListener("scroll", onScroll);
+        resolve();
       }
+
+      function onScroll() {
+        clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(finish, 180);
+      }
+
+      window.addEventListener("scroll", onScroll, {
+        passive: true
+      });
+
+      stage.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+        block: "center"
+      });
+
+      // Safety fallback in case the browser does not send scroll events.
+      window.setTimeout(finish, 1500);
+    });
+  }
+
+  function lockPageScroll() {
+    savedScrollY = window.scrollY;
+
+    const body = document.body;
+    const html = document.documentElement;
+
+    bodyStyles = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow
+    };
+
+    htmlOverflow = html.style.overflow;
+
+    body.style.position = "fixed";
+    body.style.top = `-${savedScrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+
+    html.style.overflow = "hidden";
+  }
+
+  function unlockPageScroll() {
+    const body = document.body;
+    const html = document.documentElement;
+
+    body.style.position = bodyStyles.position;
+    body.style.top = bodyStyles.top;
+    body.style.left = bodyStyles.left;
+    body.style.right = bodyStyles.right;
+    body.style.width = bodyStyles.width;
+    body.style.overflow = bodyStyles.overflow;
+
+    html.style.overflow = htmlOverflow;
+
+    window.scrollTo(0, savedScrollY);
+  }
+
+  async function openScroll(autoScroll = false) {
+    if (opened) return;
+
+    opened = true;
+    activePointer = null;
+
+    tassel.classList.remove("is-pulling");
+    setPull(0);
+
+    // Automatic opening first moves the section into view.
+    if (autoScroll) {
+      await scrollToStage();
+    }
+
+    // Freeze the page while the scroll and confetti are opening.
+    lockPageScroll();
+
+    scroll.classList.add("is-open");
+    stage.classList.add("is-open");
+
+    try {
+      await launchConfetti(stage.getBoundingClientRect());
+    } finally {
+      unlockPageScroll();
+    }
+  }
+
+  // Automatically open when at least half the section is visible.
+  const autoOpen = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) {
+      autoOpen.disconnect();
+      openScroll(true);
+    }
+  }, {
+    threshold: 0.5
+  });
+
+  autoOpen.observe(stage);
+
+  // Manual tassel pulling remains available.
+  tassel.addEventListener("pointerdown", event => {
+    if (opened) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    activePointer = event.pointerId;
+    startY = event.clientY;
+    currentPull = 0;
+    moved = false;
+
+    tassel.classList.add("is-pulling");
+
+    try {
+      tassel.setPointerCapture(event.pointerId);
+    } catch (_) {}
+  }, { passive: false });
+
+  tassel.addEventListener("pointermove", event => {
+    if (event.pointerId !== activePointer || opened) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    const distance = event.clientY - startY;
+
+    if (Math.abs(distance) > 4) {
+      moved = true;
+    }
+
+    setPull(distance);
+
+    if (currentPull >= openingThreshold) {
+      openScroll();
+    }
+  }, { passive: false });
+
+  function finishPull(event) {
+    if (event.pointerId !== activePointer || opened) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    activePointer = null;
+
+    if (currentPull >= openingThreshold * 0.62) {
+      openScroll();
+    } else {
+      resetTassel();
+    }
+  }
+
+  tassel.addEventListener("pointerup", finishPull, {
+    passive: false
+  });
+
+  tassel.addEventListener("pointercancel", finishPull, {
+    passive: false
+  });
+
+  tassel.addEventListener("click", event => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (moved) {
+      moved = false;
+      return;
+    }
+
+    openScroll();
+  });
+}
+        
 
       function updateCountdown() {
         const countdown = select("#countdown");
