@@ -2258,8 +2258,8 @@ function typeText(element, text) {
             observer.unobserve(entry.target);
           });
         }, {
-          threshold: 0.14,
-          rootMargin: "0px 0px -4% 0px"
+          threshold: 0.20,
+          rootMargin: "0px 0px 0px 0px"
         });
 
         items.forEach(item => observer.observe(item));
