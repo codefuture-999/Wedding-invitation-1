@@ -2826,121 +2826,193 @@ function setupCalendarDownload() {
         window.setInterval(spawnPetal, 480);
       }
 
-      function launchConfetti(stageRect) {
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      
+function launchConfetti(stageRect) {
+  return new Promise(resolve => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      resolve();
+      return;
+    }
 
-        const canvas = document.createElement("canvas");
-        canvas.className = "confetti-canvas";
-        canvas.setAttribute("aria-hidden", "true");
-        document.body.appendChild(canvas);
+    const canvas = document.createElement("canvas");
+    canvas.className = "confetti-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.appendChild(canvas);
 
-        const context = canvas.getContext("2d");
-        const ratio = Math.min(window.devicePixelRatio || 1, 2);
-        const width = window.innerWidth;
-        const height = window.innerHeight;
+    const context = canvas.getContext("2d");
 
-        canvas.width = width * ratio;
-        canvas.height = height * ratio;
-        context.scale(ratio, ratio);
+    if (!context) {
+      canvas.remove();
+      resolve();
+      return;
+    }
 
-        const colors = ["#b8892f", "#f3d891", "#0b5d4b", "#197561", "#d8a7a0", "#fffdf8", "#f4b52a", "#c9788a"];
-        const random = (min, max) => min + Math.random() * (max - min);
-        const originY = Math.max(height * 0.3, Math.min(height * 0.75, stageRect.top + stageRect.height * 0.6));
-        const particles = [];
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
 
-        function burst(count) {
-          for (let index = 0; index < count; index += 1) {
-            [-1, 1].forEach(side => {
-              // side -1 = left edge firing right, side 1 = right edge firing left
-              const angle = random(38, 78) * Math.PI / 180;
-              const speed = random(11, 22) * Math.min(1.25, width / 390);
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    context.scale(ratio, ratio);
 
-              particles.push({
-                x: side < 0 ? -8 : width + 8,
-                y: originY + random(-30, 30),
-                vx: Math.cos(angle) * speed * -side,
-                vy: -Math.sin(angle) * speed,
-                size: random(6, 11),
-                shape: Math.random() < 0.55 ? "rect" : Math.random() < 0.5 ? "strip" : "dot",
-                color: colors[Math.floor(Math.random() * colors.length)],
-                angle: random(0, Math.PI * 2),
-                spin: random(-0.3, 0.3),
-                wobble: random(0, Math.PI * 2),
-                wobbleSpeed: random(0.15, 0.4),
-                life: 0,
-                maxLife: random(2.2, 3.4)
-              });
-            });
-          }
-        }
+    const colors = [
+      "#b8892f", "#f3d891", "#0b5d4b", "#197561",
+      "#d8a7a0", "#fffdf8", "#f4b52a", "#c9788a"
+    ];
 
-        // Keep bursting from both sides for 5 seconds
-        const EMIT_MS = 5000;
-        burst(40);
+    const random = (min, max) => min + Math.random() * (max - min);
 
-        const emitter = window.setInterval(() => burst(4), 140);
-        window.setTimeout(() => window.clearInterval(emitter), EMIT_MS);
+    const originY = Math.max(
+      height * 0.3,
+      Math.min(height * 0.75, stageRect.top + stageRect.height * 0.6)
+    );
 
-        const startedAt = performance.now();
-        let last = startedAt;
+    const particles = [];
 
-        function frame(now) {
-          const step = Math.min((now - last) / 16.667, 3);
-          const seconds = (now - last) / 1000;
-          last = now;
+    function burst(count) {
+      for (let index = 0; index < count; index += 1) {
+        [-1, 1].forEach(side => {
+          const angle = random(38, 78) * Math.PI / 180;
+          const speed = random(11, 22) * Math.min(1.25, width / 390);
 
-          context.clearRect(0, 0, width, height);
-
-          for (let index = particles.length - 1; index >= 0; index -= 1) {
-            const particle = particles[index];
-
-            particle.life += seconds;
-
-            if (particle.life >= particle.maxLife || particle.y > height + 30) {
-              particles.splice(index, 1);
-              continue;
-            }
-
-            particle.vx *= Math.pow(0.965, step);
-            particle.vy = particle.vy * Math.pow(0.975, step) + 0.42 * step;
-            particle.x += particle.vx * step;
-            particle.y += particle.vy * step;
-            particle.angle += particle.spin * step;
-            particle.wobble += particle.wobbleSpeed * step;
-
-            const fade = Math.min(1, (particle.maxLife - particle.life) / 0.8);
-            const flip = Math.cos(particle.wobble);
-
-            context.save();
-            context.globalAlpha = Math.max(0, fade);
-            context.translate(particle.x, particle.y);
-            context.rotate(particle.angle);
-            context.scale(1, flip);
-            context.fillStyle = particle.color;
-
-            if (particle.shape === "dot") {
-              context.beginPath();
-              context.arc(0, 0, particle.size * 0.4, 0, Math.PI * 2);
-              context.fill();
-            } else if (particle.shape === "strip") {
-              context.fillRect(-particle.size * 0.9, -1.5, particle.size * 1.8, 3);
-            } else {
-              context.fillRect(-particle.size / 2, -particle.size / 3, particle.size, particle.size * 0.66);
-            }
-
-            context.restore();
-          }
-
-          if (particles.length || now - startedAt < EMIT_MS + 600) {
-            window.requestAnimationFrame(frame);
-          } else {
-            canvas.remove();
-          }
-        }
-
-        window.requestAnimationFrame(frame);
-        window.setTimeout(() => canvas.remove(), 12000);
+          particles.push({
+            x: side < 0 ? -8 : width + 8,
+            y: originY + random(-30, 30),
+            vx: Math.cos(angle) * speed * -side,
+            vy: -Math.sin(angle) * speed,
+            size: random(6, 11),
+            shape: Math.random() < 0.55
+              ? "rect"
+              : Math.random() < 0.5 ? "strip" : "dot",
+            color: colors[Math.floor(Math.random() * colors.length)],
+            angle: random(0, Math.PI * 2),
+            spin: random(-0.3, 0.3),
+            wobble: random(0, Math.PI * 2),
+            wobbleSpeed: random(0.15, 0.4),
+            life: 0,
+            maxLife: random(2.2, 3.4)
+          });
+        });
       }
+    }
+
+    const EMIT_MS = 5000;
+
+    let emitter;
+    let emitterStopTimer;
+    let fallbackTimer;
+    let animationFrame;
+    let finished = false;
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+
+      clearInterval(emitter);
+      clearTimeout(emitterStopTimer);
+      clearTimeout(fallbackTimer);
+
+      if (animationFrame) {
+        cancelAnimationFrame(animationFrame);
+      }
+
+      canvas.remove();
+      resolve();
+    }
+
+    burst(40);
+
+    emitter = window.setInterval(() => burst(4), 140);
+
+    emitterStopTimer = window.setTimeout(() => {
+      clearInterval(emitter);
+    }, EMIT_MS);
+
+    const startedAt = performance.now();
+    let last = startedAt;
+
+    function frame(now) {
+      if (finished) return;
+
+      const step = Math.min((now - last) / 16.667, 3);
+      const seconds = (now - last) / 1000;
+      last = now;
+
+      context.clearRect(0, 0, width, height);
+
+      for (let index = particles.length - 1; index >= 0; index -= 1) {
+        const particle = particles[index];
+
+        particle.life += seconds;
+
+        if (
+          particle.life >= particle.maxLife ||
+          particle.y > height + 30
+        ) {
+          particles.splice(index, 1);
+          continue;
+        }
+
+        particle.vx *= Math.pow(0.965, step);
+        particle.vy =
+          particle.vy * Math.pow(0.975, step) + 0.42 * step;
+
+        particle.x += particle.vx * step;
+        particle.y += particle.vy * step;
+        particle.angle += particle.spin * step;
+        particle.wobble += particle.wobbleSpeed * step;
+
+        const fade = Math.min(
+          1,
+          (particle.maxLife - particle.life) / 0.8
+        );
+
+        const flip = Math.cos(particle.wobble);
+
+        context.save();
+        context.globalAlpha = Math.max(0, fade);
+        context.translate(particle.x, particle.y);
+        context.rotate(particle.angle);
+        context.scale(1, flip);
+        context.fillStyle = particle.color;
+
+        if (particle.shape === "dot") {
+          context.beginPath();
+          context.arc(0, 0, particle.size * 0.4, 0, Math.PI * 2);
+          context.fill();
+        } else if (particle.shape === "strip") {
+          context.fillRect(
+            -particle.size * 0.9,
+            -1.5,
+            particle.size * 1.8,
+            3
+          );
+        } else {
+          context.fillRect(
+            -particle.size / 2,
+            -particle.size / 3,
+            particle.size,
+            particle.size * 0.66
+          );
+        }
+
+        context.restore();
+      }
+
+      if (particles.length || now - startedAt < EMIT_MS + 600) {
+        animationFrame = window.requestAnimationFrame(frame);
+      } else {
+        finish();
+      }
+    }
+
+    animationFrame = window.requestAnimationFrame(frame);
+
+    // Safety fallback if the browser pauses animation frames.
+    fallbackTimer = window.setTimeout(finish, 12000);
+  });
+}
+
 
       function initialise() {
         setViewportHeight();
